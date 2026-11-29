@@ -59,3 +59,20 @@ This file is the hand-over note. Anyone (or any new Claude session) picking up t
 - Live site: `https://nahimabdulkabir9-debug.github.io/flashgames/`.
 - Firebase SDK version is pinned in `js/firebase.js` (10.12.2). Change all three import URLs together.
 - Local emulator: `firebase emulators:start --project demo-flashgames`, then open `http://localhost:8000/?emulator=1`.
+
+## Feedback and admin page
+
+- **Feedback:** the 💬 button in the top bar opens a popup (`js/feedback.js`, styles in `css/feedback.css`). Each message is saved at `feedback/<pushId>` = `{ uid, kind (idea|bug|game|other), message (5–1000 chars), name? (only if the player ticks "show my nickname"), where (home|room), createdAt }`. The same write stamps `feedbackLimits/<uid>`, and the rules refuse a second message from the same player within 60 s. Players can create feedback but never read, edit or delete it.
+- **Admin page:** `admin.html` + `js/admin.js`, at `<site>/admin.html`. It shows online now, visitors and players per UTC day for the last 14 days (with the top game), and all feedback (filter by type, delete). Live updates, no Firebase console needed.
+- **How it is locked:** the page address is public, but the data is not. Only an account with `admins/<uid> = true` can read `feedback` and `siteVisits` (rules). Nobody can write to `admins` from the app; it can only be set by hand in the Firebase console. The owner signs in with Google in a separate Firebase app instance, so the anonymous player account in the same browser is untouched.
+- `js/admin.js` imports the Firebase SDK itself (same version as `js/firebase.js`). When upgrading the SDK, change the URLs in both files.
+- Fixed: `recordVisit()` in firebase.js used `set`/`serverTimestamp` without importing them, so daily visits were never saved before this change. Visitor numbers start counting from the day this is deployed.
+
+### One-time setup for the admin page (owner)
+
+1. Firebase console → project flashgames-5b774 → **Authentication** → **Sign-in method** → **Add new provider** → **Google** → switch **Enable** on, pick your support email → **Save**.
+2. Still in Authentication → **Settings** → **Authorized domains** → **Add domain** → `nahimabdulkabir9-debug.github.io` → **Add** (skip if it is already listed).
+3. **Realtime Database** → **Rules** → paste the whole of `firebase/database.rules.json` → **Publish**.
+4. Open `https://nahimabdulkabir9-debug.github.io/flashgames/admin.html`, tap **Sign in with Google**. It will say "Not the owner account" and show your ID. Tap **Copy ID**.
+5. Firebase console → **Realtime Database** → **Data**. Hover the top line (the database URL) → **+**. Key: `admins`. Then hover `admins` → **+** → Key: paste your ID, Value: `true` → **Add**. (Value must be the word true without quotes.)
+6. Back on the admin page tap **Reload**. You now see the dashboard. To add a second owner later, repeat steps 4 and 5 with their Google account.
