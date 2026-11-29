@@ -111,7 +111,7 @@ export default {
     }
 
     function finishTurn(result) {
-      const scored = scoreTurn(g, g.turn, g.kind, result === 'done' ? 'done' : 'pass');
+      const scored = scoreTurn(g, g.turn, g.kind, result);
       return update(gref(), {
         phase: 'over', scores: scored.scores, counts: scored.counts,
         gain: { [g.turn]: result === 'done' ? POINTS[g.kind] : 0 },
@@ -213,15 +213,18 @@ export default {
 
     function buildFinal() {
       const prize = awards(session.playerList().map((p) => p.uid), g);
-      const row = (emoji, title, uid, detail) => (uid ? el('li', { class: 'player' },
-        el('span', { class: 'player-avatar', 'aria-hidden': 'true' }, avatarEl(avatarOf(uid), 44)),
-        el('span', { class: 'player-name' }, `${emoji} ${title}: ${nameOf(uid)}`),
+      const names = (uids) => uids.map(nameOf).join(' & ');
+      const row = (emoji, title, uids, detail) => (uids.length ? el('li', { class: 'player' },
+        el('span', { class: 'player-avatar', 'aria-hidden': 'true' }, avatarEl(avatarOf(uids[0]), 44)),
+        el('span', { class: 'player-name' }, `${emoji} ${title}: ${names(uids)}`),
         el('span', { class: 'player-status ready' }, detail)) : null);
+      const title = !prize.winners.length ? 'Game over'
+        : prize.winners.length > 1 ? `🤝 It's a tie: ${names(prize.winners)}!` : `🏆 ${nameOf(prize.winners[0])} wins!`;
       mount(panel,
-        el('h2', { class: 'center' }, prize.winner ? `🏆 ${nameOf(prize.winner)} wins!` : 'Game over'),
+        el('h2', { class: 'center' }, title),
         el('ul', { class: 'player-list' },
-          row('🔥', 'Daredevil', prize.daredevil, plural(g.counts?.[prize.daredevil]?.dare, 'dare')),
-          row('🐔', 'Biggest chicken', prize.chicken, plural(g.counts?.[prize.chicken]?.pass, 'pass', 'passes'))),
+          row('🔥', 'Daredevil', prize.daredevils, plural(g.counts?.[prize.daredevils[0]]?.dare, 'dare')),
+          row('🐔', 'Biggest chicken', prize.chickens, plural(g.counts?.[prize.chickens[0]]?.pass, 'pass', 'passes'))),
         session.isHost
           ? [
             bigButton('🔁 Play again', '', () => { used.truth = []; used.dare = []; write(freshGame(), 'Could not restart'); }),
@@ -243,7 +246,8 @@ export default {
         const actionKey = `${g.round}|${g.step}|${g.phase}`;
         if (actKey !== actionKey) { actKey = actionKey; acting = false; }
         // Redraw the panel when the phase changes, or when the result arrives.
-        const key = `${actionKey}|${g.phase === 'over' ? g.moves?.[g.turn] : ''}`;
+        // isHost: a player promoted to host mid-turn gets the host buttons straight away.
+        const key = `${actionKey}|${session.isHost}|${g.phase === 'over' ? g.moves?.[g.turn] : ''}`;
         if (key !== panelKey) {
           panelKey = key;
           if (g.phase === 'choose') buildChoose();

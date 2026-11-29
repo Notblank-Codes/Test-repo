@@ -49,36 +49,38 @@ export function nextTurn({ order = {}, step = -1, round = 0, total = 1 }, presen
   }
   if (round + 1 >= total || !present.length) return null;
   const fresh = buildOrder(present, rand);
+  // Nobody goes twice in a row across a lap boundary.
+  const previous = lap[step];
+  if (present.length > 1 && fresh[0] === previous) [fresh[0], fresh[1]] = [fresh[1], fresh[0]];
   return { order: fresh, step: 0, round: round + 1, turn: fresh[0] };
 }
 
-/** New scores and counts after a turn ends. result is 'done' or 'pass'. */
+/** New scores and counts after a turn ends. result is 'done', 'pass' or 'timeout'.
+ * A timeout scores nothing but is not counted as chickening out. */
 export function scoreTurn({ scores = {}, counts = {} }, uid, kind, result) {
   const nextScores = { ...scores };
-  const mine = { truth: 0, dare: 0, pass: 0, ...(counts[uid] || {}) };
+  const mine = { truth: 0, dare: 0, pass: 0, timeout: 0, ...(counts[uid] || {}) };
+  nextScores[uid] = nextScores[uid] || 0;
   if (result === 'done') {
-    nextScores[uid] = (nextScores[uid] || 0) + (POINTS[kind] || 0);
+    nextScores[uid] += POINTS[kind] || 0;
     mine[kind] += 1;
+  } else if (result === 'timeout') {
+    mine.timeout += 1;
   } else {
-    nextScores[uid] = nextScores[uid] || 0;
     mine.pass += 1;
   }
   return { scores: nextScores, counts: { ...counts, [uid]: mine } };
 }
 
-/** End-of-game awards: top score, most dares done, most passes. */
+/** End-of-game awards as lists of uids, so ties are shared: top score, most dares, most passes. */
 export function awards(uids, { scores = {}, counts = {} }) {
   const best = (value) => {
-    let top = null;
-    uids.forEach((uid) => {
-      const v = value(uid);
-      if (v > 0 && (top === null || v > value(top))) top = uid;
-    });
-    return top;
+    const top = Math.max(0, ...uids.map(value));
+    return top > 0 ? uids.filter((uid) => value(uid) === top) : [];
   };
   return {
-    winner: best((uid) => scores[uid] || 0),
-    daredevil: best((uid) => counts[uid]?.dare || 0),
-    chicken: best((uid) => counts[uid]?.pass || 0),
+    winners: best((uid) => scores[uid] || 0),
+    daredevils: best((uid) => counts[uid]?.dare || 0),
+    chickens: best((uid) => counts[uid]?.pass || 0),
   };
 }

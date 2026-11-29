@@ -60,5 +60,23 @@ test('scoring: dare beats truth, pass scores nothing', () => {
   assert.equal(s.scores.c, 0);
   assert.equal(s.counts.c.pass, 1);
   const prize = awards(['a', 'b', 'c'], s);
-  assert.deepEqual(prize, { winner: 'a', daredevil: 'a', chicken: 'c' });
+  assert.deepEqual(prize, { winners: ['a'], daredevils: ['a'], chickens: ['c'] });
+});
+
+test('ties are shared and timeouts are not chickening out', () => {
+  let s = scoreTurn({}, 'a', 'dare', 'done');
+  s = scoreTurn(s, 'b', 'dare', 'done');
+  s = scoreTurn(s, 'c', 'truth', 'timeout');
+  const prize = awards(['a', 'b', 'c'], s);
+  assert.deepEqual(prize.winners, ['a', 'b']);
+  assert.deepEqual(prize.chickens, []);
+  assert.equal(s.counts.c.timeout, 1);
+  assert.equal(s.scores.c, 0);
+});
+
+test('nobody goes twice in a row across laps', () => {
+  for (let i = 0; i < 50; i += 1) {
+    const next = nextTurn({ order: { 0: 'a', 1: 'b' }, step: 1, round: 0, total: 2 }, ['a', 'b']);
+    assert.notEqual(next.turn, 'b');
+  }
 });
