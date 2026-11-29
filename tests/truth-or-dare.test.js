@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  POINTS, buildOrder, resolveKind, pickCard, nextTurn, scoreTurn, awards,
+  POINTS, PASS_PENALTY, buildOrder, resolveKind, pickCard, nextTurn, scoreTurn, awards,
 } from '../js/games/truth-or-dare-rules.js';
 import { TRUTHS, DARES } from '../js/games/truth-or-dare-data.js';
 
@@ -51,13 +51,13 @@ test('nextTurn works with the array form Firebase returns', () => {
   assert.equal(nextTurn({ order: ['a', 'b'], step: 0, round: 0, total: 1 }, ['a', 'b']).turn, 'b');
 });
 
-test('scoring: dare beats truth, pass scores nothing', () => {
+test('scoring: dare beats truth, pass costs a little', () => {
   let s = scoreTurn({}, 'a', 'dare', 'done');
   s = scoreTurn(s, 'b', 'truth', 'done');
   s = scoreTurn(s, 'c', 'dare', 'pass');
   assert.equal(s.scores.a, POINTS.dare);
   assert.equal(s.scores.b, POINTS.truth);
-  assert.equal(s.scores.c, 0);
+  assert.equal(s.scores.c, -PASS_PENALTY);
   assert.equal(s.counts.c.pass, 1);
   const prize = awards(['a', 'b', 'c'], s);
   assert.deepEqual(prize, { winners: ['a'], daredevils: ['a'], chickens: ['c'] });

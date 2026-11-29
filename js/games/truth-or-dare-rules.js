@@ -2,6 +2,8 @@
 // so it can be tested with `npm test`.
 
 export const POINTS = { truth: 10, dare: 20 };
+// Passing costs a little, so "always pick Dare and pass the hard ones" doesn't pay.
+export const PASS_PENALTY = 5;
 
 const shuffle = (list, rand = Math.random) => {
   const out = [...list];
@@ -67,6 +69,7 @@ export function scoreTurn({ scores = {}, counts = {} }, uid, kind, result) {
   } else if (result === 'timeout') {
     mine.timeout += 1;
   } else {
+    nextScores[uid] -= PASS_PENALTY;
     mine.pass += 1;
   }
   return { scores: nextScores, counts: { ...counts, [uid]: mine } };

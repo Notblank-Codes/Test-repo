@@ -1,6 +1,6 @@
 // truth-or-dare.js: Truth or Dare. Players take turns. On your turn you pick Truth, Dare or
 // Random, everyone sees the card, you answer out loud or do the dare, then tap Done or Pass.
-// Truth done = 10 points, Dare done = 20, Pass = 0. Works in the same room or on a video call.
+// Truth done = 10 points, Dare done = 20, Pass = -5, running out of time = 0. Works in the same room or on a video call.
 //
 // Who writes what (see firebase/database.rules.json, rooms/$code/game):
 //   host:              phase, round (lap), total (laps), order, step, turn, kind, card,
@@ -12,7 +12,7 @@ import { el, mount, toast } from '../ui.js';
 import { avatarEl } from '../avatars.js';
 import { DECKS } from './truth-or-dare-data.js';
 import {
-  POINTS, buildOrder, resolveKind, pickCard, nextTurn, scoreTurn, awards,
+  POINTS, PASS_PENALTY, buildOrder, resolveKind, pickCard, nextTurn, scoreTurn, awards,
 } from './truth-or-dare-rules.js';
 
 const CHOOSE_MS = 20000;
@@ -114,7 +114,7 @@ export default {
       const scored = scoreTurn(g, g.turn, g.kind, result);
       return update(gref(), {
         phase: 'over', scores: scored.scores, counts: scored.counts,
-        gain: { [g.turn]: result === 'done' ? POINTS[g.kind] : 0 },
+        gain: { [g.turn]: scored.scores[g.turn] - (g.scores?.[g.turn] || 0) },
         [`moves/${g.turn}`]: result,
         endsAt: null, overAt: serverNow() + OVER_MS,
       });
@@ -162,7 +162,7 @@ export default {
             bigButton('🤔 Truth', 'tod-truth', pick('truth')),
             bigButton('🔥 Dare', 'tod-dare', pick('dare'))),
           bigButton('🎲 Random', 'secondary', pick('random')),
-          el('p', { class: 'muted center' }, `Truth = ${POINTS.truth} points, Dare = ${POINTS.dare}. If time runs out, it's random.`));
+          el('p', { class: 'muted center' }, `Truth = ${POINTS.truth} points, Dare = ${POINTS.dare}, Pass = −${PASS_PENALTY}. If time runs out, it's random.`));
       } else {
         mount(panel,
           el('div', { class: 'tod-waiting' }, avatarEl(avatarOf(g.turn), 64)),
@@ -185,7 +185,7 @@ export default {
         parts.push(
           el('p', { class: 'muted center' }, isDare ? 'Do the dare, then tap Done.' : 'Answer out loud, then tap Done.'),
           bigButton(`✅ Done (+${POINTS[g.kind]})`, '', answer('done')),
-          bigButton('🐔 Pass (0 points)', 'secondary', answer('pass')));
+          bigButton(`🐔 Pass (−${PASS_PENALTY})`, 'secondary', answer('pass')));
       } else {
         parts.push(el('p', { class: 'muted center' },
           `${nameOf(g.turn)} ${isDare ? 'has to do this dare' : 'has to answer this'}. Make sure they really do it!`));
@@ -204,7 +204,7 @@ export default {
       const who = nameOf(g.turn);
       const line = result === 'done'
         ? `${who} ${g.kind === 'dare' ? 'did the dare' : 'told the truth'}! +${g.gain?.[g.turn] || 0}`
-        : result === 'timeout' ? `⏰ Time's up for ${who}. No points.` : `🐔 ${who} chickened out. No points.`;
+        : result === 'timeout' ? `⏰ Time's up for ${who}. No points.` : `🐔 ${who} chickened out. −${PASS_PENALTY} points.`;
       mount(panel,
         el('div', { class: 'tod-waiting' }, avatarEl(avatarOf(g.turn), 64)),
         el('h2', { class: 'center' }, line),
