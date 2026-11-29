@@ -53,7 +53,7 @@ export function renderLobby(container, session, { onLeave }) {
       el('span', { 'aria-hidden': 'true' }, session.code),
       el('span', { class: 'sr-only' }, `Room code ${session.code.split('').join(' ')}`)),
     el('div', { class: 'share-row' }, shareButtons),
-    el('p', { class: 'muted center' }, '🔒 Private: only people you send the code or link to can join'));
+    el('p', { class: 'muted center' }, '🔒 Private: code or link only'));
 
   // ---- Player list ----
   const rows = players.map((p) => {

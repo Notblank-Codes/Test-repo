@@ -33,7 +33,7 @@ const DETAILS = {
   },
 };
 
-export const GAMES = [truthOrDare, pictionary, wordCookies, npat, spotTheLiar]
+export const GAMES = [pictionary, wordCookies, npat, spotTheLiar, truthOrDare]
   .map((game) => ({ ...game, ...(DETAILS[game.id] || {}) }));
 
 export const CATEGORIES = ['All', ...new Set(GAMES.map((game) => game.category))];

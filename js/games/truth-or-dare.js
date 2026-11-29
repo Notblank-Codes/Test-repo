@@ -37,7 +37,7 @@ export default {
   players: '2–16',
   time: '10–25 min',
   accent: 'coral',
-  featured: true,
+  featured: false, // true also lists it under "Featured games"
 
   create(container, session) {
     const gref = (sub = '') => ref(db, `rooms/${session.code}/game${sub}`);

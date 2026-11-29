@@ -192,7 +192,7 @@ export function renderHome(container, {
 
   const createCard = el('section', { class: 'card stack' },
     invitedCode ? el('p', { class: 'muted' }, 'Or start your own room:') : el('h2', {}, 'Start a room'),
-    el('p', { class: 'muted' }, '🔒 Only people you send the code or link to can join.'),
+    el('p', { class: 'muted center' }, 'Only people with your code or link can join.'),
     createBtn);
 
   // ---- Game catalog ----
@@ -215,7 +215,7 @@ export function renderHome(container, {
   }
 
   const featuredSection = el('section', { class: 'games-section' },
-    sectionHead('🔥 Featured games', 'The crowd favourites. Tap Play Now, then invite your friends.'),
+    sectionHead('🔥 Featured games', 'The crowd favourites. Tap Play Now to start a room.'),
     el('div', { class: 'featured-grid' },
       GAMES.filter((game) => game.featured).map((game) => gameCard(game, true))));
 
