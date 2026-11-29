@@ -90,13 +90,43 @@
         "game": {
           ".write": "auth != null && root.child('rooms').child($code).child('meta').child('hostUid').val() === auth.uid",
           "phase": {
-            ".validate": "newData.isString() && newData.val().matches(/^(pick|draw|over|final|play|vote|setup|clue|discuss|reveal)$/)"
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,20}$/)"
           },
           "round": {
             ".validate": "newData.isNumber() && newData.val() >= 0"
           },
           "total": {
             ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "turn": {
+            ".validate": "!newData.exists() || (newData.isString() && newData.val().length > 0 && newData.val().length <= 128 && root.child('rooms').child($code).child('players').child(newData.val()).exists())"
+          },
+          "step": {
+            ".validate": "!newData.exists() || (newData.isNumber() && newData.val() >= 0)"
+          },
+          "card": {
+            ".validate": "!newData.exists() || (newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999)"
+          },
+          "kind": {
+            ".validate": "!newData.exists() || (newData.isString() && newData.val().matches(/^[a-z]{1,20}$/))"
+          },
+          "order": {
+            "$i": {
+              ".validate": "$i.matches(/^[0-9]+$/) && (!newData.exists() || (newData.isString() && newData.val().length > 0 && newData.val().length <= 128 && root.child('rooms').child($code).child('players').child(newData.val()).exists()))"
+            }
+          },
+          "counts": {
+            "$uid": {
+              "$key": {
+                ".validate": "$key.matches(/^[a-z]{1,20}$/) && newData.isNumber() && newData.val() >= 0"
+              }
+            }
+          },
+          "moves": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && (root.child('rooms').child($code).child('players').child(auth.uid).exists() && !root.child('rooms').child($code).child('kicked').child(auth.uid).exists())",
+              ".validate": "!newData.exists() || (newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,40}$/)) || newData.isNumber()"
+            }
           },
           "drawer": {
             ".validate": "newData.isString() && newData.val().length <= 128 && root.child('rooms').child($code).child('players').child(newData.val()).exists()"
